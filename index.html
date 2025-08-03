@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuickNote - Notepad Online</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode/1.5.3/qrcode.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .editor-section {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+            text-align: center;
+        }
+
+        .btn-primary {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #f8f9fa;
+            color: #495057;
+            border: 2px solid #dee2e6;
+        }
+
+        .btn-secondary:hover {
+            background: #e9ecef;
+            transform: translateY(-1px);
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #495057;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        #noteContent {
+            width: 100%;
+            height: 400px;
+            padding: 15px;
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            font-size: 16px;
+            font-family: 'Courier New', monospace;
+            resize: vertical;
+            transition: border-color 0.3s ease;
+        }
+
+        #noteContent:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .sidebar {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            height: fit-content;
+        }
+
+        .sidebar h3 {
+            margin-bottom: 20px;
+            color: #495057;
+            text-align: center;
+        }
+
+        .qr-container {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        #qrcode {
+            margin: 20px 0;
+            display: flex;
+            justify-content: center;
+        }
+
+        .link-container {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+
+        .link-container input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            font-size: 14px;
+            background: white;
+        }
+
+        .saved-notes {
+            margin-top: 30px;
+        }
+
+        .saved-notes h3 {
+            color: white;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .notes-list {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .note-item {
+            padding: 15px;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            background: #f8f9fa;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .note-item:hover {
+            background: #e9ecef;
+            transform: translateY(-1px);
+        }
+
+        .note-title {
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: #495057;
+        }
+
+        .note-preview {
+            color: #6c757d;
+            font-size: 14px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .note-date {
+            font-size: 12px;
+            color: #adb5bd;
+            margin-top: 5px;
+        }
+
+        .success-message {
+            background: #d4edda;
+            color: #155724;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border: 1px solid #c3e6cb;
+            display: none;
+        }
+
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border: 1px solid #f5c6cb;
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .controls {
+                justify-content: center;
+            }
+            
+            .btn {
+                flex: 1;
+                min-width: 120px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📝 QuickNote</h1>
+            <p>Tạo và chia sẻ ghi chú của bạn một cách dễ dàng</p>
+        </div>
+
+        <div class="main-content">
+            <div class="editor-section">
+                <div class="success-message" id="successMessage"></div>
+                <div class="error-message" id="errorMessage"></div>
+                
+                <div class="input-group">
+                    <label for="noteTitle">Tiêu đề ghi chú:</label>
+                    <input type="text" id="noteTitle" placeholder="Nhập tiêu đề cho ghi chú của bạn...">
+                </div>
+
+                <div class="input-group">
+                    <label for="noteContent">Nội dung:</label>
+                    <textarea id="noteContent" placeholder="Viết ghi chú của bạn tại đây..."></textarea>
+                </div>
+
+                <div class="controls">
+                    <button class="btn btn-primary" onclick="saveNote()">💾 Lưu Ghi Chú</button>
+                    <button class="btn btn-secondary" onclick="clearNote()">🗑️ Xóa Nội Dung</button>
+                    <button class="btn btn-secondary" onclick="newNote()">📄 Ghi Chú Mới</button>
+                </div>
+            </div>
+
+            <div class="sidebar">
+                <h3>🔗 Chia Sẻ & QR Code</h3>
+                
+                <div class="qr-container">
+                    <div id="qrcode"></div>
+                    <div class="link-container">
+                        <label>Link chia sẻ:</label>
+                        <input type="text" id="shareLink" readonly placeholder="Lưu ghi chú để tạo link chia sẻ">
+                        <button class="btn btn-secondary" style="margin-top: 10px; width: 100%;" onclick="copyLink()">📋 Sao Chép Link</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="saved-notes">
+            <h3>📚 Ghi Chú Đã Lưu</h3>
+            <div class="notes-list" id="notesList">
+                <p style="text-align: center; color: #6c757d; font-style: italic;">Chưa có ghi chú nào được lưu</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let notes = {};
+        let currentNoteId = null;
+
+        // Load notes from memory on page load
+        function loadNotes() {
+            displayNotesList();
+            
+            // Check if there's a note ID in the URL
+            const urlParams = new URLSearchParams(window.location.search);
+            const noteId = urlParams.get('note');
+            if (noteId && notes[noteId]) {
+                loadNoteFromId(noteId);
+            }
+        }
+
+        // Generate unique ID for notes
+        function generateId() {
+            return Date.now().toString(36) + Math.random().toString(36).substr(2);
+        }
+
+        // Save note
+        function saveNote() {
+            const title = document.getElementById('noteTitle').value.trim();
+            const content = document.getElementById('noteContent').value.trim();
+            
+            if (!title && !content) {
+                showError('Vui lòng nhập tiêu đề hoặc nội dung!');
+                return;
+            }
+            
+            const noteId = currentNoteId || generateId();
+            const note = {
+                id: noteId,
+                title: title || 'Ghi chú không có tiêu đề',
+                content: content,
+                createdAt: notes[noteId] ? notes[noteId].createdAt : new Date().toISOString(),
+                updatedAt: new Date().toISOString()
+            };
+            
+            notes[noteId] = note;
+            currentNoteId = noteId;
+            
+            // Update URL and generate QR code
+            const shareUrl = `${window.location.origin}${window.location.pathname}?note=${noteId}`;
+            document.getElementById('shareLink').value = shareUrl;
+            generateQRCode(shareUrl);
+            
+            // Update URL without refreshing page
+            window.history.pushState({}, '', `?note=${noteId}`);
+            
+            displayNotesList();
+            showSuccess('Ghi chú đã được lưu thành công!');
+        }
+
+        // Load note from ID
+        function loadNoteFromId(noteId) {
+            if (notes[noteId]) {
+                const note = notes[noteId];
+                document.getElementById('noteTitle').value = note.title;
+                document.getElementById('noteContent').value = note.content;
+                currentNoteId = noteId;
+                
+                const shareUrl = `${window.location.origin}${window.location.pathname}?note=${noteId}`;
+                document.getElementById('shareLink').value = shareUrl;
+                generateQRCode(shareUrl);
+            }
+        }
+
+        // Generate QR Code
+        function generateQRCode(url) {
+            const qrContainer = document.getElementById('qrcode');
+            qrContainer.innerHTML = '';
+            
+            if (url) {
+                QRCode.toCanvas(qrContainer, url, {
+                    width: 200,
+                    height: 200,
+                    colorDark: '#667eea',
+                    colorLight: '#ffffff',
+                    correctLevel: QRCode.CorrectLevel.M
+                }, function (error) {
+                    if (error) console.error(error);
+                });
+            }
+        }
+
+        // Clear note content
+        function clearNote() {
+            if (confirm('Bạn có chắc chắn muốn xóa nội dung hiện tại?')) {
+                document.getElementById('noteTitle').value = '';
+                document.getElementById('noteContent').value = '';
+                document.getElementById('shareLink').value = '';
+                document.getElementById('qrcode').innerHTML = '';
+                currentNoteId = null;
+                window.history.pushState({}, '', window.location.pathname);
+            }
+        }
+
+        // Create new note
+        function newNote() {
+            clearNote();
+        }
+
+        // Copy link to clipboard
+        function copyLink() {
+            const linkInput = document.getElementById('shareLink');
+            if (linkInput.value) {
+                linkInput.select();
+                document.execCommand('copy');
+                showSuccess('Link đã được sao chép vào clipboard!');
+            } else {
+                showError('Chưa có link để sao chép. Vui lòng lưu ghi chú trước!');
+            }
+        }
+
+        // Display notes list
+        function displayNotesList() {
+            const notesList = document.getElementById('notesList');
+            const notesArray = Object.values(notes).sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
+            
+            if (notesArray.length === 0) {
+                notesList.innerHTML = '<p style="text-align: center; color: #6c757d; font-style: italic;">Chưa có ghi chú nào được lưu</p>';
+                return;
+            }
+            
+            notesList.innerHTML = notesArray.map(note => `
+                <div class="note-item" onclick="loadNoteFromId('${note.id}')">
+                    <div class="note-title">${note.title}</div>
+                    <div class="note-preview">${note.content.substring(0, 100)}${note.content.length > 100 ? '...' : ''}</div>
+                    <div class="note-date">Cập nhật: ${new Date(note.updatedAt).toLocaleString('vi-VN')}</div>
+                </div>
+            `).join('');
+        }
+
+        // Show success message
+        function showSuccess(message) {
+            const successDiv = document.getElementById('successMessage');
+            successDiv.textContent = message;
+            successDiv.style.display = 'block';
+            setTimeout(() => {
+                successDiv.style.display = 'none';
+            }, 3000);
+        }
+
+        // Show error message
+        function showError(message) {
+            const errorDiv = document.getElementById('errorMessage');
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+            setTimeout(() => {
+                errorDiv.style.display = 'none';
+            }, 3000);
+        }
+
+        // Initialize the app
+        loadNotes();
+    </script>
+</body>
+</html>
